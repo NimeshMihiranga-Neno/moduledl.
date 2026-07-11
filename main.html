@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NPM Module Downloader</title>
+<style>
+  body { font-family: sans-serif; max-width: 500px; margin: 80px auto; text-align: center; }
+  input { width: 80%; padding: 10px; font-size: 16px; }
+  button { padding: 10px 20px; font-size: 16px; margin-top: 10px; cursor: pointer; }
+  #status { margin-top: 15px; color: #555; }
+</style>
+</head>
+<body>
+  <h2>NPM Module Downloader</h2>
+  <p>Paste an npm package link (or just the package name) below:</p>
+  <input id="link" type="text" placeholder="https://www.npmjs.com/package/express">
+  <br>
+  <button onclick="downloadModule()">Download as ZIP</button>
+  <div id="status"></div>
+
+<script>
+async function downloadModule() {
+  const link = document.getElementById("link").value;
+  const statusEl = document.getElementById("status");
+  if (!link) {
+    statusEl.textContent = "Please enter a package link or name.";
+    return;
+  }
+  statusEl.textContent = "Downloading... this may take a moment.";
+
+  try {
+    const res = await fetch("/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ link })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      statusEl.textContent = "Error: " + err.error;
+      return;
+    }
+
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "module.zip";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    statusEl.textContent = "Done! Check your downloads.";
+  } catch (e) {
+    statusEl.textContent = "Something went wrong.";
+  }
+}
+</script>
+</body>
+</html>
